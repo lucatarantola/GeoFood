@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoFood - Indovina il Cibo</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --primary-hover: #27ae60;
+            --bg-color: #f0f3f5;
+            --text-dark: #2c3e50;
+            --text-light: #7f8c8d;
+            --card-bg: #ffffff;
+            --easy-color: #2ecc71;
+            --medium-color: #f39c12;
+            --hard-color: #e74c3c;
+            --bonus-color: #9b59b6;
+            --border-color: #e2e8f0;
+            --panel-shadow: rgba(0,0,0,0.08);
+        }
+
+        /* Variabili per la Modalità Scura */
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --text-dark: #f5f6fa;
+            --text-light: #a0aec0;
+            --card-bg: #2d2d2d;
+            --border-color: #4a4a4a;
+            --panel-shadow: rgba(0,0,0,0.3);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+            position: relative;
+        }
+
+        /* Icona Impostazioni (In alto a destra nel Body) */
+        .settings-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            cursor: pointer;
+            z-index: 10000; /* Superiore anche al menu principale */
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            padding: 10px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: background 0.2s;
+        }
+
+        .settings-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .settings-toggle svg {
+            width: 26px;
+            height: 26px;
+            fill: white;
+            transition: transform 0.3s;
+        }
+
+        /* Quando il gioco è attivo o in dark mode, adatta il colore dell'icona se necessario */
+        body:not([data-theme="dark"]) .settings-toggle svg {
+            fill: #fff; /* Resta bianca sul gradiente del menu */
+        }
+        
+        /* Se il menu principale scompare, cambiamo il colore dell'ingranaggio per leggerlo sul fondo chiaro */
+        #game-interface.active ~ .settings-toggle svg {
+            fill: var(--text-dark);
+        }
+        [data-theme="dark"] .settings-toggle svg {
+            fill: var(--text-dark) !important;
+        }
+
+        .settings-toggle:hover svg {
+            transform: rotate(45deg);
+        }
+
+        /* Pannello Impostazioni Dropdown (Fissato al Body) */
+        #settings-panel {
+            position: fixed;
+            top: 75px;
+            right: 20px;
+            width: 280px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 20px;
+            display: none;
+            z-index: 10000;
+            transition: background-color 0.3s;
+        }
+
+        #settings-panel.open {
+            display: block;
+        }
+
+        #settings-panel h4 {
+            margin: 0 0 15px 0;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+        }
+
+        /* Schermata Menu Principale */
+        #main-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1abc9c, #2c3e50);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            color: white;
+            text-align: center;
+            transition: opacity 0.5s ease;
+        }
+
+        #main-menu h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            font-weight: 800;
+        }
+
+        #main-menu p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            opacity: 0.9;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .menu-btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            background-color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        /* Contenitore Gioco */
+        #game-interface {
+            display: flex;
+            width: 95vw;
+            max-width: 1400px;
+            height: 85vh;
+            gap: 25px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        #game-interface.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #ui-panel {
+            flex: 1;
+            min-width: 380px;
+            max-width: 450px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px var(--panel-shadow);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: background-color 0.3s;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 5px;
+        }
+
+        .badge-container {
+            display: flex;
+            gap: 5px;
+        }
+
+        #food-name {
+            font-size: 1.8rem;
+            margin: 0 0 10px 0;
+            font-weight: 700;
+        }
+
+        .info-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        #food-ingredients {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            margin: 0 0 20px 0;
+        }
+
+        .image-container {
+            width: 100%;
+            height: 220px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            background-color: #eef2f3;
+        }
+
+        [data-theme="dark"] .image-container {
+            background-color: #1e1e1e;
+        }
+
+        #food-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #map {
+            flex: 2;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px var(--panel-shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        button.action-btn {
+            padding: 14px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(46, 204, 113, 0.2);
+        }
+
+        button.action-btn:hover { background-color: var(--primary-hover); }
+        button.action-btn:disabled {
+            background-color: #cbd5e1;
+            color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .easy { background-color: var(--easy-color); }
+        .medium { background-color: var(--medium-color); }
+        .hard { background-color: var(--hard-color); }
+        .bonus { background-color: var(--bonus-color); display: none; }
+
+        #timer-box {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--hard-color);
+            background: rgba(231, 76, 60, 0.1);
+            padding: 6px 14px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .score-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        [data-theme="dark"] .score-box {
+            background: #232323;
+        }
+
+        .score-box h3 {
+            margin: 0 0 5px 0;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+        }
+
+        #round-feedback {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            margin: 5px 0 0 0;
+            line-height: 1.4;
+        }
+
+        /* Switch grafico */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body>
+
+    <button class="settings-toggle" onclick="toggleSettings()" aria-label="Impostazioni">
+        <svg viewBox="0 0 24 24">
+            <path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/>
+        </svg>
+    </button>
+
+    <div id="settings-panel">
+        <h4>Impostazioni</h4>
+        <div class="setting-item">
+            <span>Punti Bonus Attivi</span>
+            <label class="switch">
+                <input type="checkbox" id="setting-bonus" checked onchange="applySettings()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="setting-item">
+            <span>Mostra sempre i nomi</span>
+            <label class="switch">
+                <input type="checkbox" id="setting-names" onchange="applySettings()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="setting-item">
+            <span>Modalità Scura</span>
+            <label class="switch">
+                <input type="checkbox" id="setting-darkmode" onchange="toggleDarkMode(this.checked)">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div id="main-menu">
+        <h1>GeoFood</h1>
+        <p>Metti alla prova la tua cultura gastronomica. Osserva gli ingredienti e individua sulla mappa la città d'origine dei piatti prima dello scadere del tempo.</p>
+        <button class="menu-btn" onclick="startGameFromMenu()">Gioca Ora</button>
+    </div>
+
+    <div id="game-interface">
+        <div id="ui-panel">
+            <div>
+                <div class="header-row">
+                    <div class="badge-container">
+                        <span id="food-difficulty" class="badge">Difficoltà</span>
+                        <span id="bonus-badge" class="badge bonus">Bonus +10</span>
+                    </div>
+                    <div id="timer-box">Tempo: <span id="timer">30</span>s</div>
+                </div>
+                <h2 id="food-name">Caricamento...</h2>
+                <div class="info-label">Ingredienti</div>
+                <p id="food-ingredients">-</p>
+                <div class="image-container">
+                    <img id="food-img" src="" alt="Immagine cibo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\'><rect width=\'100\' height=\'100\' fill=\'%23eef2f3\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%2394a3b8\' font-family=\'sans-serif\'>Immagine</text></svg>';">
+                </div>
+            </div>
+            
+            <div>
+                <div class="score-box">
+                    <h3>Punteggio Totale: <span id="total-score">0</span></h3>
+                    <p id="round-feedback"></p>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button id="next-btn" class="action-btn" onclick="nextRound()" disabled>Prossimo Piatto</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const foodDatabase = [
+            // --- FACILE ---
+            { name: "Pizza Margherita", ingredients: "Pomodoro, Mozzarella di Bufala, Basilico", difficulty: "easy", city: "Napoli", coords: [40.8518, 14.2681], image: "images/pizza.jpg" },
+            { name: "Fish and Chips", ingredients: "Filetto di merluzzo fritto in pastella, Patatine fritte, Salsa tartara", difficulty: "easy", city: "Londra", coords: [51.5074, -0.1278], image: "images/fish_chips.jpg" },
+            { name: "Sushi", ingredients: "Riso per sushi, Alga Nori, Pesce crudo (Salmone/Tonno), Aceto di riso", difficulty: "easy", city: "Tokyo", coords: [35.6762, 139.6503], image: "images/sushi.jpg" },
+            { name: "Hamburger", ingredients: "Medaglione di carne bovina, Pane al sesamo, Insalata, Pomodoro, Cheddar", difficulty: "easy", city: "Amburgo", coords: [53.5511, 9.9937], image: "images/hamburger.jpg" },
+            { name: "Croissant", ingredients: "Pasta sfoglia sfogliata, Burro, Latte, Uovo per la doratura", difficulty: "easy", city: "Parigi", coords: [48.8566, 2.3522], image: "images/croissant.jpg" },
+            { name: "Clam Chowder", ingredients: "Zuppa densa di vongole, Patate, Pancetta, Panna, Sedano", difficulty: "easy", city: "Boston", coords: [42.3601, -71.0589], image: "images/clam_chowder.jpg" },
+            { name: "Gelato alla Stracciatella", ingredients: "Base di gelato al fior di latte, Pezzi di cioccolato fondente fuso", difficulty: "easy", city: "Bergamo", coords: [45.6983, 9.6773], image: "images/stracciatella.jpg" },
+            { name: "Hot Dog", ingredients: "Pane morbido allungato, Salsiccia di tipo Frankfurt, Senape, Ketchup", difficulty: "easy", city: "Francoforte", coords: [50.1109, 8.6821], image: "images/hot_dog.jpg" },
+            { name: "Kebab", ingredients: "Carne di montone o pollo speziata ruotata sullo spiedo, Piadina, Salsa yogurt", difficulty: "easy", city: "Istanbul", coords: [41.0082, 28.9784], image: "images/kebab.jpg" },
+            { name: "Peking Duck", ingredients: "Anatra laccata dalla pelle croccante, Pancake sottili, Salsa Hoisin, Cipollotto", difficulty: "easy", city: "Pechino", coords: [39.9042, 116.4074], image: "images/peking_duck.jpg" },
+
+            // --- MEDIO ---
+            { name: "Pastéis de Nata", ingredients: "Pasta sfoglia, Tuorlo d'uovo, Panna, Zucchero, Cannella", difficulty: "medium", city: "Lisbona", coords: [38.7223, -9.1393], image: "images/pasteis.jpg" },
+            { name: "Tacos al Pastor", ingredients: "Tortilla di mais, Carne di maiale marinata, Cipolla, Coriandolo, Ananas", difficulty: "medium", city: "Città del Messico", coords: [19.4326, -99.1332], image: "images/tacos.jpg" },
+            { name: "Wiener Schnitzel", ingredients: "Cotoletta di vitello impanata e fritta nello strutto, Limone", difficulty: "medium", city: "Vienna", coords: [48.2082, 16.3738], image: "images/schnitzel.jpg" },
+            { name: "Paella Valenciana", ingredients: "Riso, Pollo, Coniglio, Fagiolini corallo, Zafferano, Garrofò", difficulty: "medium", city: "Valencia", coords: [39.4699, -0.3763], image: "images/paella.jpg" },
+            { name: "Phở", ingredients: "Brodo di manzo ristretto, Tagliatelle di riso, Fettine di carne, Erbe aromatiche", difficulty: "medium", city: "Hanoi", coords: [21.0285, 105.8542], image: "images/pho.jpg" },
+            { name: "Couscous di Pesce", ingredients: "Semola di grano duro cotta a vapore, Brodo di pesce speziato, Gamberi, Seppie", difficulty: "medium", city: "Trapani", coords: [38.0150, 12.5364], image: "images/couscous.jpg" },
+            { name: "Fondue Bourguignonne", ingredients: "Bocconcini di carne di manzo cotti in olio bollente, Salse varie", difficulty: "medium", city: "Losanna", coords: [46.5197, 6.6323], image: "images/fondue.jpg" },
+            { name: "Feijoada", ingredients: "Stufato di fagioli neri, Carne di maiale, Salsiccia, Riso bianco, Farofa", difficulty: "medium", city: "Rio de Janeiro", coords: [-22.9068, -43.1729], image: "images/feijoada.jpg" },
+            { name: "Pad Thai", ingredients: "Tagliatelle di riso saltate, Gamberi, Tofu, Uova, Arachidi, Germogli di soia", difficulty: "medium", city: "Bangkok", coords: [13.7563, 100.5018], image: "images/pad_thai.jpg" },
+            { name: "Pierogi", ingredients: "Pasta ripiena di patate e formaggio fresco, Serviti con cipolla soffritta e pancetta", difficulty: "medium", city: "Cracovia", coords: [50.0647, 19.9450], image: "images/pierogi.jpg" },
+
+            // --- DIFFICILE ---
+            { name: "Poutine", ingredients: "Patatine fritte, Formaggio in grani freschi, Salsa densa Gravy", difficulty: "hard", city: "Montreal", coords: [45.5017, -73.5673], image: "images/poutine.jpg" },
+            { name: "Ramen Tonkotsu", ingredients: "Noodles in brodo denso di ossa di maiale, Chashu, Uovo marinato, Alghe", difficulty: "hard", city: "Fukuoka", coords: [33.5902, 130.4017], image: "images/ramen.jpg" },
+            { name: "Haggis", ingredients: "Insaccato di interiora di pecora tritate con cipolla, farina d'avena, spezie", difficulty: "hard", city: "Edimburgo", coords: [55.9533, -3.1883], image: "images/haggis.jpg" },
+            { name: "Smørrebrød", ingredients: "Pane di segale imburrato coperto con aringhe, uova, cipolla e aneto", difficulty: "hard", city: "Copenaghen", coords: [55.6761, 12.5683], image: "images/smorrebrod.jpg" },
+            { name: "Bunny Chow", ingredients: "Pagnotta di pane svuotata e riempita con curry speziato di carne o verdure", difficulty: "hard", city: "Durban", coords: [-29.8587, 31.0218], image: "images/bunny_chow.jpg" },
+            { name: "Khachapuri", ingredients: "Focaccia a forma di barca ripiena di formaggio fuso, uovo crudo al centro e burro", difficulty: "hard", city: "Tbilisi", coords: [41.7151, 44.8271], image: "images/khachapuri.jpg" },
+            { name: "Lamington", ingredients: "Cubi di pan di spagna immersi in una glassa al cioccolato e ricoperti di cocco", difficulty: "hard", city: "Brisbane", coords: [-27.4698, 153.0251], image: "images/lamington.jpg" },
+            { name: "Arepa Reina Pepiada", ingredients: "Pane di mais circolare farcito con insalata di pollo, maionese e avocado", difficulty: "hard", city: "Caracas", coords: [10.4806, -66.9036], image: "images/arepa.jpg" },
+            { name: "Nasi Lemak", ingredients: "Riso cotto nel latte di cocco con foglie di pandan, acciughe fritte, sambal e uovo", difficulty: "hard", city: "Kuala Lumpur", coords: [3.1390, 101.6869], image: "images/nasi_lemak.jpg" },
+            { name: "Ceviche", ingredients: "Pesce crudo marinato nel succo di lime con cipolla rossa, peperoncino e coriandolo", difficulty: "hard", city: "Lima", coords: [-12.0464, -77.0428], image: "images/ceviche.jpg" }
+        ];
+
+        const difficultySettings = {
+            easy: { maxDistance: 500, maxScore: 50 },
+            medium: { maxDistance: 1500, maxScore: 100 },
+            hard: { maxDistance: 3000, maxScore: 200 }
+        };
+
+        let map;
+        let mapTileLayer;
+        let currentRound = 0;
+        let totalScore = 0;
+        let currentFood;
+        let guessMarker;
+        let correctMarker;
+        let polyline;
+        let hasGuessed = false;
+        let isBonusRound = false; 
+        
+        let timeLeft = 30; 
+        let timerInterval;
+
+        let configBonusEnabled = true;
+        let configAlwaysShowNames = false;
+        let configDarkMode = false;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function initMap() {
+            map = L.map('map', { zoomControl: true, minZoom: 2 }).setView([20, 0], 2); 
+            updateMapStyle();
+            map.on('click', onMapClick);
+        }
+
+        function updateMapStyle() {
+            if (mapTileLayer) map.removeLayer(mapTileLayer);
+            
+            const layerUrl = configDarkMode 
+                ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+                : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+
+            mapTileLayer = L.tileLayer(layerUrl, {
+                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            }).addTo(map);
+        }
+
+        function toggleSettings() {
+            document.getElementById('settings-panel').classList.toggle('open');
+        }
+
+        function toggleDarkMode(isDark) {
+            configDarkMode = isDark;
+            document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            updateMapStyle();
+        }
+
+        function applySettings() {
+            configBonusEnabled = document.getElementById('setting-bonus').checked;
+            configAlwaysShowNames = document.getElementById('setting-names').checked;
+            
+            if (!hasGuessed && currentFood) {
+                updateFoodNameDisplay();
+            }
+        }
+
+        function updateFoodNameDisplay() {
+            document.getElementById('bonus-badge').style.display = 'none';
+            
+            if (configAlwaysShowNames) {
+                document.getElementById('food-name').innerText = currentFood.name;
+                isBonusRound = false;
+            } else {
+                if (currentFood.difficulty === "hard") {
+                    document.getElementById('food-name').innerText = "Cibo Misterioso";
+                    isBonusRound = false;
+                } else {
+                    if (isBonusRound && configBonusEnabled) {
+                        document.getElementById('food-name').innerText = "Cibo Misterioso";
+                        document.getElementById('bonus-badge').style.display = 'inline-block';
+                    } else {
+                        document.getElementById('food-name').innerText = currentFood.name;
+                        isBonusRound = false;
+                    }
+                }
+            }
+        }
+
+        function startGameFromMenu() {
+            const menu = document.getElementById('main-menu');
+            const gameUI = document.getElementById('game-interface');
+            
+            menu.style.opacity = '0';
+            setTimeout(() => {
+                menu.style.display = 'none';
+                gameUI.classList.add('active');
+                map.invalidateSize();
+                startGame();
+            }, 500);
+        }
+
+        function startTimer() {
+            timeLeft = 30;
+            document.getElementById('timer').innerText = timeLeft;
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    onTimeOut();
+                }
+            }, 1000);
+        }
+
+        function loadRound() {
+            hasGuessed = false;
+            isBonusRound = (Math.random() < 0.5); 
+            
+            document.getElementById('next-btn').disabled = true;
+            document.getElementById('round-feedback').innerHTML = "Fai la tua scelta sulla mappa.";
+            
+            if (guessMarker) map.removeLayer(guessMarker);
+            if (correctMarker) map.removeLayer(correctMarker);
+            if (polyline) map.removeLayer(polyline);
+
+            currentFood = foodDatabase[currentRound];
+
+            updateFoodNameDisplay();
+
+            document.getElementById('food-ingredients').innerText = currentFood.ingredients;
+            document.getElementById('food-img').src = currentFood.image;
+            
+            const diffBadge = document.getElementById('food-difficulty');
+            diffBadge.innerText = currentFood.difficulty;
+            diffBadge.className = `badge ${currentFood.difficulty}`;
+            
+            map.setView([20, 0], 2);
+            startTimer();
+        }
+
+        function onMapClick(e) {
+            if (hasGuessed || timeLeft <= 0) return; 
+            document.getElementById('settings-panel').classList.remove('open');
+            hasGuessed = true;
+            clearInterval(timerInterval);
+
+            const clickedCoords = e.latlng;
+            revealAnswer(clickedCoords);
+        }
+
+        function onTimeOut() {
+            hasGuessed = true;
+            document.getElementById('round-feedback').innerHTML = "<span style='color: var(--hard-color);'>Tempo scaduto! 0 punti.</span>";
+            revealAnswer(null);
+        }
+
+        function revealAnswer(clickedCoords) {
+            const correctCoords = L.latLng(currentFood.coords);
+            const settings = difficultySettings[currentFood.difficulty];
+            
+            let roundScore = 0;
+            let distanceKm = 0;
+            let bonusApplied = 0;
+
+            if (clickedCoords) {
+                distanceKm = clickedCoords.distanceTo(correctCoords) / 1000;
+                
+                if (distanceKm <= 20) {
+                    roundScore = settings.maxScore; 
+                } else if (distanceKm < settings.maxDistance) {
+                    roundScore = Math.round(settings.maxScore * (1 - (distanceKm / settings.maxDistance)));
+                }
+                
+                if (isBonusRound && configBonusEnabled && !configAlwaysShowNames && roundScore > 0) {
+                    bonusApplied = 10;
+                    roundScore += bonusApplied;
+                }
+
+                guessMarker = L.marker(clickedCoords).addTo(map).bindPopup("Il tuo Click").openPopup();
+                polyline = L.polyline([clickedCoords, correctCoords], {color: '#e74c3c', weight: 3, dashArray: '6, 6'}).addTo(map);
+                
+                let feedbackText = "Distanza: <strong>" + Math.round(distanceKm) + " km</strong><br>" +
+                                   "Punti: <strong>+" + roundScore + "</strong>";
+                
+                if (bonusApplied > 0) {
+                    feedbackText += " <span style='color: var(--bonus-color); font-weight: bold;'>(incluso Bonus +10!)</span>";
+                }
+                
+                document.getElementById('round-feedback').innerHTML = feedbackText;
+            }
+
+            totalScore += roundScore;
+            document.getElementById('total-score').innerText = totalScore;
+
+            correctMarker = L.marker(correctCoords, {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34],
+                    shadowSize: [41, 41]
+                })
+            }).addTo(map).bindPopup("Risposta corretta: " + currentFood.city + " (" + currentFood.name + ")");
+
+            if (clickedCoords) {
+                map.fitBounds(L.featureGroup([guessMarker, correctMarker]).getBounds(), { padding: [50, 50] });
+            } else {
+                map.setView(correctCoords, 5);
+                correctMarker.openPopup();
+            }
+
+            document.getElementById('next-btn').disabled = false;
+        }
+
+        function nextRound() {
+            currentRound++;
+            if (currentRound < foodDatabase.length) {
+                loadRound();
+            } else {
+                alert("Gioco Terminato! Il tuo punteggio finale è di " + totalScore + " punti!");
+                document.getElementById('game-interface').classList.remove('active');
+                const menu = document.getElementById('main-menu');
+                menu.style.display = 'flex';
+                setTimeout(() => { menu.style.opacity = '1'; }, 50);
+            }
+        }
+
+        function startGame() {
+            currentRound = 0;
+            totalScore = 0;
+            document.getElementById('total-score').innerText = "0";
+            shuffleArray(foodDatabase); 
+            loadRound();
+        }
+
+        window.onload = () => {
+            initMap();
+        };
+    </script>
+</body>
+</html>
