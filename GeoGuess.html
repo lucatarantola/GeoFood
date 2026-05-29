@@ -21,7 +21,6 @@
             --panel-shadow: rgba(0,0,0,0.08);
         }
 
-        /* Variabili per la Modalità Scura */
         [data-theme="dark"] {
             --bg-color: #1a1a1a;
             --text-dark: #f5f6fa;
@@ -46,13 +45,12 @@
             position: relative;
         }
 
-        /* Icona Impostazioni (In alto a destra nel Body) */
         .settings-toggle {
             position: fixed;
             top: 20px;
             right: 20px;
             cursor: pointer;
-            z-index: 10000; /* Superiore anche al menu principale */
+            z-index: 10000; 
             background: rgba(255, 255, 255, 0.2);
             border: none;
             padding: 10px;
@@ -76,12 +74,10 @@
             transition: transform 0.3s;
         }
 
-        /* Quando il gioco è attivo o in dark mode, adatta il colore dell'icona se necessario */
         body:not([data-theme="dark"]) .settings-toggle svg {
-            fill: #fff; /* Resta bianca sul gradiente del menu */
+            fill: #fff;
         }
         
-        /* Se il menu principale scompare, cambiamo il colore dell'ingranaggio per leggerlo sul fondo chiaro */
         #game-interface.active ~ .settings-toggle svg {
             fill: var(--text-dark);
         }
@@ -93,7 +89,6 @@
             transform: rotate(45deg);
         }
 
-        /* Pannello Impostazioni Dropdown (Fissato al Body) */
         #settings-panel {
             position: fixed;
             top: 75px;
@@ -130,7 +125,6 @@
             color: var(--text-dark);
         }
 
-        /* Schermata Menu Principale */
         #main-menu {
             position: fixed;
             top: 0;
@@ -181,7 +175,6 @@
             box-shadow: 0 6px 20px rgba(0,0,0,0.3);
         }
 
-        /* Contenitore Gioco */
         #game-interface {
             display: flex;
             width: 95vw;
@@ -344,7 +337,6 @@
             line-height: 1.4;
         }
 
-        /* Switch grafico */
         .switch {
             position: relative;
             display: inline-block;
@@ -476,6 +468,10 @@
             { name: "Hot Dog", ingredients: "Pane morbido allungato, Salsiccia di tipo Frankfurt, Senape, Ketchup", difficulty: "easy", city: "Francoforte", coords: [50.1109, 8.6821], image: "images/hot_dog.jpg" },
             { name: "Kebab", ingredients: "Carne di montone o pollo speziata ruotata sullo spiedo, Piadina, Salsa yogurt", difficulty: "easy", city: "Istanbul", coords: [41.0082, 28.9784], image: "images/kebab.jpg" },
             { name: "Peking Duck", ingredients: "Anatra laccata dalla pelle croccante, Pancake sottili, Salsa Hoisin, Cipollotto", difficulty: "easy", city: "Pechino", coords: [39.9042, 116.4074], image: "images/peking_duck.jpg" },
+            { name: "Moussaka", ingredients: "Melanzane, Patate, Carne macinata, Besciamella, Cannella", difficulty: "easy", city: "Atene", coords: [37.9838, 23.7275], image: "images/moussaka.jpg" },
+            { name: "Goulash", ingredients: "Carne di manzo, Cipolle, Paprika dolce, Carote, Cumino", difficulty: "easy", city: "Budapest", coords: [47.4979, 19.0402], image: "images/goulash.jpg" },
+            { name: "Dim Sum", ingredients: "Ravioli al vapore o fritti, Maiale, Gamberi, Zenzero, Salsa di soia", difficulty: "easy", city: "Hong Kong", coords: [22.3193, 114.1694], image: "images/dim_sum.jpg" },
+            { name: "Hummus", ingredients: "Ceci frullati, Tahina, Olio d'oliva, Succo di limone, Aglio", difficulty: "easy", city: "Beirut", coords: [33.8938, 35.5018], image: "images/hummus.jpg" },
 
             // --- MEDIO ---
             { name: "Pastéis de Nata", ingredients: "Pasta sfoglia, Tuorlo d'uovo, Panna, Zucchero, Cannella", difficulty: "medium", city: "Lisbona", coords: [38.7223, -9.1393], image: "images/pasteis.jpg" },
@@ -488,6 +484,10 @@
             { name: "Feijoada", ingredients: "Stufato di fagioli neri, Carne di maiale, Salsiccia, Riso bianco, Farofa", difficulty: "medium", city: "Rio de Janeiro", coords: [-22.9068, -43.1729], image: "images/feijoada.jpg" },
             { name: "Pad Thai", ingredients: "Tagliatelle di riso saltate, Gamberi, Tofu, Uova, Arachidi, Germogli di soia", difficulty: "medium", city: "Bangkok", coords: [13.7563, 100.5018], image: "images/pad_thai.jpg" },
             { name: "Pierogi", ingredients: "Pasta ripiena di patate e formaggio fresco, Serviti con cipolla soffritta e pancetta", difficulty: "medium", city: "Cracovia", coords: [50.0647, 19.9450], image: "images/pierogi.jpg" },
+            { name: "Chiles en Nogada", ingredients: "Peperoni Poblano, Carne, Frutta, Salsa di noci, Chicchi di melograno", difficulty: "medium", city: "Puebla", coords: [19.0414, -98.2063], image: "images/chiles_nogada.jpg" },
+            { name: "Biryani", ingredients: "Riso Basmati, Carne marinata (Pollo/Agnello), Spezie, Zafferano, Yogurt", difficulty: "medium", city: "Hyderabad", coords: [17.3850, 78.4867], image: "images/biryani.jpg" },
+            { name: "Bacalhau à Brás", ingredients: "Baccalà dissalato, Patatine fritte sottili, Uova, Cipolla, Olive nere", difficulty: "medium", city: "Lisbona", coords: [38.7223, -9.1393], image: "images/bacalhau.jpg" },
+            { name: "Boeuf Bourguignon", ingredients: "Manzo brasato, Vino rosso (Pinot Nero), Funghi, Pancetta, Cipolline", difficulty: "medium", city: "Digione", coords: [47.3220, 5.0415], image: "images/boeuf_bourguignon.jpg" },
 
             // --- DIFFICILE ---
             { name: "Poutine", ingredients: "Patatine fritte, Formaggio in grani freschi, Salsa densa Gravy", difficulty: "hard", city: "Montreal", coords: [45.5017, -73.5673], image: "images/poutine.jpg" },
@@ -499,7 +499,11 @@
             { name: "Lamington", ingredients: "Cubi di pan di spagna immersi in una glassa al cioccolato e ricoperti di cocco", difficulty: "hard", city: "Brisbane", coords: [-27.4698, 153.0251], image: "images/lamington.jpg" },
             { name: "Arepa Reina Pepiada", ingredients: "Pane di mais circolare farcito con insalata di pollo, maionese e avocado", difficulty: "hard", city: "Caracas", coords: [10.4806, -66.9036], image: "images/arepa.jpg" },
             { name: "Nasi Lemak", ingredients: "Riso cotto nel latte di cocco con foglie di pandan, acciughe fritte, sambal e uovo", difficulty: "hard", city: "Kuala Lumpur", coords: [3.1390, 101.6869], image: "images/nasi_lemak.jpg" },
-            { name: "Ceviche", ingredients: "Pesce crudo marinato nel succo di lime con cipolla rossa, peperoncino e coriandolo", difficulty: "hard", city: "Lima", coords: [-12.0464, -77.0428], image: "images/ceviche.jpg" }
+            { name: "Ceviche", ingredients: "Pesce crudo marinato nel succo di lime con cipolla rossa, peperoncino e coriandolo", difficulty: "hard", city: "Lima", coords: [-12.0464, -77.0428], image: "images/ceviche.jpg" },
+            { name: "Mole Poblano", ingredients: "Peperoncini secchi, Cioccolato fondente, Spezie, Semi, Pollo", difficulty: "hard", city: "Puebla", coords: [19.0414, -98.2063], image: "images/mole.jpg" },
+            { name: "Kimchi", ingredients: "Cavolo cinese, Ravanello, Peperoncino coreano, Aglio, Pesce fermentato", difficulty: "hard", city: "Seoul", coords: [37.5665, 126.9780], image: "images/kimchi.jpg" },
+            { name: "Katsudon", ingredients: "Cotoletta di maiale fritta (Tonkatsu), Uovo, Cipolla, Brodo Dashi, Riso", difficulty: "hard", city: "Tokyo", coords: [35.6762, 139.6503], image: "images/katsudon.jpg" },
+            { name: "Bobotie", ingredients: "Carne macinata speziata, Frutta secca, Copertura di crema all'uovo, Foglie di alloro", difficulty: "hard", city: "Città del Capo", coords: [-33.9249, 18.4241], image: "images/bobotie.jpg" }
         ];
 
         const difficultySettings = {
